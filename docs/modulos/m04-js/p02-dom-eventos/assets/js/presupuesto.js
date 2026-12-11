@@ -169,3 +169,81 @@ listaPlan.addEventListener("click", (event) => {
   pintarTabla();
   pintarPlan();
 });
+// =====================================================================
+// PASO 4 · Solicitud con validación
+// =====================================================================
+
+// 4.1 Referencias a los campos
+const { dueno, correo, mascota, fecha } = formSolicitud.elements;
+const campos = [dueno, correo, mascota, fecha];
+
+// 4.2 mensajePara(campo)
+function mensajePara(campo) {
+  const v = campo.validity;
+  if (v.valueMissing) return "Este dato es obligatorio.";
+  if (v.typeMismatch) return "Escribe un correo válido, por ejemplo nombre@dominio.com.";
+  if (v.tooShort) return `Escribe al menos ${campo.minLength} caracteres.`;
+  if (v.customError) return campo.validationMessage;
+  return "";
+}
+
+// 4.3 mostrarError(campo)
+function mostrarError(campo) {
+  document.querySelector(`#error-${campo.id}`).textContent = mensajePara(campo);
+  campo.classList.toggle("invalido", !campo.validity.valid);
+}
+
+// 4.4 revisarFecha(): la clínica no atiende los domingos
+function revisarFecha() {
+  fecha.setCustomValidity("");
+  if (fecha.value) {
+    const dia = new Date(`${fecha.value}T12:00`).getDay();
+    if (dia === 0) {
+      fecha.setCustomValidity("La clínica no atiende los domingos. Elige otro día.");
+    }
+  }
+}
+
+// 4.5 Revisar mientras se escribe
+formSolicitud.addEventListener("input", (event) => {
+  if (event.target === fecha) revisarFecha();
+  mostrarError(event.target);
+});
+
+// 4.6 Enviar la solicitud
+formSolicitud.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  // 1. Validar los campos
+  revisarFecha();
+  campos.forEach(mostrarError);
+  if (!formSolicitud.checkValidity()) {
+    campos.find((c) => !c.validity.valid).focus();
+    resumen.textContent = "Revisa los datos marcados.";
+    return;
+  }
+
+  // 2. El plan no puede estar vacío
+  if (plan.length === 0) {
+    resumen.textContent = "Agrega al menos un servicio a tu plan antes de enviar la solicitud.";
+    return;
+  }
+
+  // 3. Armar la solicitud
+  const datos = Object.fromEntries(new FormData(formSolicitud));
+  const solicitud = {
+    ...datos,
+    especie: filtroEspecie.value,
+    servicios: [...plan],
+    total: totalPlan.textContent,
+  };
+
+  console.log("Solicitud enviada:", solicitud);
+
+  resumen.textContent =
+    `Gracias, ${solicitud.dueno}. Recibimos la solicitud para ${solicitud.mascota} ` +
+    `(${plan.length} servicio(s), ${solicitud.total}) para el ${solicitud.fecha}. ` +
+    `Te escribiremos a ${solicitud.correo}.`;
+
+  formSolicitud.reset();
+});
