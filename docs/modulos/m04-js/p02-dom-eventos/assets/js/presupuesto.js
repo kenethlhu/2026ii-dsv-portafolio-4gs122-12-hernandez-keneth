@@ -247,3 +247,9 @@ formSolicitud.addEventListener("submit", (event) => {
 
   formSolicitud.reset();
 });
+// =====================================================================
+// INICIO
+// =====================================================================
+llenarCategorias();
+pintarTabla();
+pintarPlan();
